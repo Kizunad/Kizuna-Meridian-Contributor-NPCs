@@ -1,0 +1,17 @@
+{
+  "contributor.meridian_contributors_gametest.probe.name": "Test Probe",
+  "contributor.meridian_contributors_gametest.probe.campfire.1.arrive": "(test) campfire.1.arrive",
+  "contributor.meridian_contributors_gametest.probe.campfire.1.greet": "(test) campfire.1.greet",
+  "contributor.meridian_contributors_gametest.probe.campfire.1.talk.1": "(test) campfire.1.talk.1",
+  "contributor.meridian_contributors_gametest.probe.campfire.1.leave": "(test) campfire.1.leave",
+  "contributor.meridian_contributors_gametest.probe.campfire.1.gone": "(test) campfire.1.gone",
+  "contributor.meridian_contributors_gametest.probe.campfire.2.arrive": "(test) campfire.2.arrive",
+  "contributor.meridian_contributors_gametest.probe.campfire.2.greet": "(test) campfire.2.greet",
+  "contributor.meridian_contributors_gametest.probe.campfire.2.talk.1": "(test) campfire.2.talk.1",
+  "contributor.meridian_contributors_gametest.probe.campfire.2.talk.2": "(test) campfire.2.talk.2",
+  "contributor.meridian_contributors_gametest.probe.campfire.2.leave": "(test) campfire.2.leave",
+  "contributor.meridian_contributors_gametest.probe.campfire.2.gone": "(test) campfire.2.gone",
+  "contributor.meridian_contributors_gametest.probe.campfire.any.flee": "(test) campfire.any.flee",
+  "contributor.meridian_contributors_gametest.probe.campfire.any.flee_narr": "(test) campfire.any.flee_narr",
+  "contributor.meridian_contributors_gametest.probe.campfire.any.busy": "(test) campfire.any.busy"
+}

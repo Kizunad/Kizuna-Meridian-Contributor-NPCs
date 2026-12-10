@@ -1,0 +1,17 @@
+{
+  "contributor.meridian_contributors_gametest.probe.name": "测试探针",
+  "contributor.meridian_contributors_gametest.probe.campfire.1.arrive": "（测试）探针走到火边。",
+  "contributor.meridian_contributors_gametest.probe.campfire.1.greet": "（测试）第一次。",
+  "contributor.meridian_contributors_gametest.probe.campfire.1.talk.1": "（测试）第一次搭话。",
+  "contributor.meridian_contributors_gametest.probe.campfire.1.leave": "（测试）走了。",
+  "contributor.meridian_contributors_gametest.probe.campfire.1.gone": "（测试）天亮不见了。",
+  "contributor.meridian_contributors_gametest.probe.campfire.2.arrive": "（测试）探针又来了。",
+  "contributor.meridian_contributors_gametest.probe.campfire.2.greet": "（测试）又见面。",
+  "contributor.meridian_contributors_gametest.probe.campfire.2.talk.1": "（测试）再见搭话一。",
+  "contributor.meridian_contributors_gametest.probe.campfire.2.talk.2": "（测试）再见搭话二。",
+  "contributor.meridian_contributors_gametest.probe.campfire.2.leave": "（测试）又走了。",
+  "contributor.meridian_contributors_gametest.probe.campfire.2.gone": "（测试）又不见了。",
+  "contributor.meridian_contributors_gametest.probe.campfire.any.flee": "（测试）溜了。",
+  "contributor.meridian_contributors_gametest.probe.campfire.any.flee_narr": "（测试）探针溜进暗处。",
+  "contributor.meridian_contributors_gametest.probe.campfire.any.busy": "（测试）说完了。"
+}

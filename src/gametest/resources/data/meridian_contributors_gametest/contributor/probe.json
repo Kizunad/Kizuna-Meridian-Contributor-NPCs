@@ -1,0 +1,16 @@
+{
+  "name": "contributor.meridian_contributors_gametest.probe.name",
+  "skin": "meridian_contributors_gametest:textures/entity/contributor/probe.png",
+  "body": {"sex": "女", "age": "老"},
+  "occasions": [
+    {
+      "at": "meridian_story:night_campfire",
+      "chance": 100,
+      "rest_days": 0,
+      "lines": "contributor.meridian_contributors_gametest.probe.campfire",
+      "groups": [{"from": 1, "talk": 1}, {"from": 2, "talk": 2}]
+    }
+  ],
+  "pool": {"weight": 1},
+  "roles": [{"story": "meridian_contributors_gametest:probe_story", "role": "stranger"}]
+}

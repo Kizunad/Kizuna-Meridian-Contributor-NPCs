@@ -1,0 +1,51 @@
+{
+  "name": "contributor.meridian_contributors.meiwang.name",
+  "skin": "meridian_contributors:textures/entity/contributor/meiwang.png",
+  "body": {
+    "sex": "男",
+    "age": "壮"
+  },
+  "actions": {
+    "fireside": "meiwang_fireside",
+    "idle": [
+      "meiwang_pick_teeth",
+      "meiwang_gourd_tap",
+      "meiwang_toss_bean",
+      "meiwang_wipe_hands"
+    ],
+    "talk": [
+      "meiwang_temple_tap",
+      "meiwang_shrug"
+    ],
+    "arrive": "meiwang_size_up",
+    "leave": "meiwang_gourd_wave",
+    "flee": "meiwang_slink",
+    "held": "meridian_contributors:meiwang_gourd"
+  },
+  "occasions": [
+    {
+      "at": "meridian_story:night_campfire",
+      "chance": 20,
+      "rest_days": 3,
+      "lines": "contributor.meridian_contributors.meiwang.campfire",
+      "groups": [
+        {
+          "from": 1,
+          "talk": 3
+        },
+        {
+          "from": 2,
+          "talk": 3
+        },
+        {
+          "from": 4,
+          "talk": 4
+        }
+      ]
+    }
+  ],
+  "pool": {
+    "weight": 1
+  },
+  "roles": []
+}

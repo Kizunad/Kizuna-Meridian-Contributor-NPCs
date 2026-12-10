@@ -1,0 +1,94 @@
+plugins {
+    id 'java-library'
+    alias(libs.plugins.fabric.loom)
+}
+
+group = 'dev.kizuna.meridian.contributors'
+version = '0.1.0'
+
+repositories {
+    mavenCentral()
+    maven { url = 'https://maven.fabricmc.net/' }
+}
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(libs.versions.java.get())
+    withSourcesJar()
+}
+
+dependencies {
+    // 硬依赖剧情（来客由剧情的 StoryCast 登记、StorySkins 穿皮，场合和群演池都在剧情里）和 PA-Mobs
+    // （启动时用 MobClipIndex 核对条目里写的动作在 PA 的剪辑索引里都有）。
+    minecraft libs.minecraft
+    implementation libs.fabric.loader
+    implementation libs.fabric.api
+    compileOnly files(kizunaWorkspace.artifact('story', 'fabric', false))
+    compileOnly files(kizunaWorkspace.artifact('players-animation-mobs', '', false))
+    testImplementation libs.junit4
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = libs.versions.java.get().toInteger()
+}
+
+processResources {
+    inputs.property 'version', project.version
+    filesMatching('fabric.mod.json') {
+        expand([version: project.version]) { escapeBackslash = true }
+    }
+}
+
+jar { from 'LICENSE', 'NOTICE' }
+
+apply from: new File(kizunaWorkspace.directory('framework'), 'scripts/full-assembly.gradle')
+
+sourceSets {
+    [gametest, clienttest].each {
+        it.compileClasspath += main.compileClasspath + main.output
+        it.runtimeClasspath += main.runtimeClasspath + main.output
+    }
+}
+
+dependencies {
+    // GameTest、客户端实拍叫来客、看见面次数，要调剧情的公开入口。
+    gametestImplementation files(kizunaWorkspace.artifact('story', 'fabric', false))
+    clienttestImplementation files(kizunaWorkspace.artifact('story', 'fabric', false))
+}
+
+loom {
+    mods {
+        meridian_contributors { sourceSet sourceSets.main }
+        meridian_contributors_gametest { sourceSet sourceSets.gametest }
+        meridian_contributors_clienttest { sourceSet sourceSets.clienttest }
+    }
+    runs {
+        gametest {
+            server()
+            source sourceSets.gametest
+            runDir providers.gradleProperty('gametestRunDir').getOrElse('build/gametest')
+            vmArg '-Dfabric-api.gametest'
+            vmArg '-Dfabric-api.gametest.report-file=build/gametest-results.xml'
+            if (providers.gradleProperty('gametestFilter').isPresent()) {
+                vmArg "-Dfabric-api.gametest.filter=${providers.gradleProperty('gametestFilter').get()}"
+            }
+        }
+        clientGametest {
+            // 夜里野外生一堆火、叫昧妄来，拍他走来、坐下、搭话、走开：给人看的实拍，测试入口不进入发行 JAR。
+            client()
+            source sourceSets.clienttest
+            runDir providers.gradleProperty('clienttestRunDir').getOrElse('build/clienttest')
+            vmArg '-Dfabric.client.gametest'
+            vmArg '-Dfabric.client.gametest.modid=meridian_contributors_clienttest'
+            programArgs '--width', '1280', '--height', '720'
+        }
+    }
+}
+
+tasks.named('runClientGametest') {
+    doFirst {
+        def directory = file(providers.gradleProperty('clienttestRunDir').getOrElse('build/clienttest'))
+        directory.mkdirs()
+        new File(directory, 'options.txt').text = 'onboardAccessibility:false\nlang:zh_cn\n'
+    }
+}
