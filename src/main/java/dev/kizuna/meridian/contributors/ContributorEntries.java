@@ -16,6 +16,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.stream.Stream;
 
 /**
@@ -70,7 +71,7 @@ final class ContributorEntries {
         return entries;
     }
 
-    static java.util.Optional<Entry> parse(Path root, String id, JsonObject json, List<String> problems)
+    static Optional<Entry> parse(Path root, String id, JsonObject json, List<String> problems)
             throws IOException {
         int before = problems.size();
         String name = string(json, "name", id, problems);
@@ -87,7 +88,8 @@ final class ContributorEntries {
                         g.getAsJsonObject().get("talk").getAsInt()));
             }
             occasions.add(new StoryCast.Occasion(string(o, "at", id, problems), o.get("chance").getAsInt(),
-                    o.has("rest_days") ? o.get("rest_days").getAsInt() : 0, string(o, "lines", id, problems), groups));
+                    o.has("rest_days") ? o.get("rest_days").getAsInt() : 0, string(o, "lines", id, problems), groups,
+                    o.has("gift") ? Optional.of(gift(o.getAsJsonObject("gift"), id, problems)) : Optional.empty()));
         }
         int weight = json.has("pool") ? json.getAsJsonObject("pool").get("weight").getAsInt() : 0;
         var roles = new ArrayList<StoryCast.Role>();
@@ -97,13 +99,14 @@ final class ContributorEntries {
         }
         var actions = actions(json.has("actions") ? json.getAsJsonObject("actions") : new JsonObject());
         if (problems.size() > before) {
-            return java.util.Optional.empty();
+            return Optional.empty();
         }
         var walkOn = new StoryCast.WalkOn(id, name, id, sex, age, occasions, weight, roles, actions);
         checkSkin(root, id, skin, problems);
         checkLang(root, id, walkOn, problems);
         checkClips(id, actions, problems);
-        return problems.size() > before ? java.util.Optional.empty() : java.util.Optional.of(new Entry(walkOn, skin));
+        occasions.forEach(o -> o.gift().ifPresent(gift -> checkGiftClip(id, gift, problems)));
+        return problems.size() > before ? Optional.empty() : Optional.of(new Entry(walkOn, skin));
     }
 
     /**
@@ -114,6 +117,30 @@ final class ContributorEntries {
     static StoryCast.Actions actions(JsonObject json) {
         return new StoryCast.Actions(optional(json, "fireside"), strings(json, "idle"), strings(json, "talk"),
                 optional(json, "arrive"), optional(json, "leave"), optional(json, "flee"), optional(json, "held"));
+    }
+
+    /**
+     * 处熟了送的东西：{@code from} 第几次见面起送，{@code item} 送什么，{@code gesture} 递东西的手势（可以不写），
+     * {@code show_ticks}、{@code give_ticks} 手势做到第几刻东西拿出来、交到玩家手里。手势多长从 PA 的剪辑读。
+     */
+    static StoryCast.Gift gift(JsonObject json, String id, List<String> problems) {
+        String gesture = optional(json, "gesture");
+        int give = json.get("give_ticks").getAsInt();
+        return new StoryCast.Gift(json.get("from").getAsInt(), string(json, "item", id, problems), gesture,
+                json.get("show_ticks").getAsInt(), give, MobClipIndex.ticks("gesture_" + gesture).orElse(give));
+    }
+
+    /** 递东西的手势要在 PA 的剪辑索引里，而且收手以前就交出去。 */
+    private static void checkGiftClip(String id, StoryCast.Gift gift, List<String> problems) {
+        String clip = "gesture_" + gift.gesture();
+        if (gift.gesture().isEmpty()) {
+            return;
+        }
+        if (!MobClipIndex.has(clip)) {
+            problems.add(id + "：PA 的剪辑索引里没有 " + clip);
+        } else if (gift.give() > gift.length()) {
+            problems.add(id + "：" + clip + " 只有 " + gift.length() + " 刻，第 " + gift.give() + " 刻才交东西");
+        }
     }
 
     /**

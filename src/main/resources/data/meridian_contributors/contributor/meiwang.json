@@ -41,7 +41,14 @@
           "from": 4,
           "talk": 4
         }
-      ]
+      ],
+      "gift": {
+        "from": 5,
+        "item": "meridian_contributors:meiwang_gourd",
+        "gesture": "meiwang_gourd_give",
+        "show_ticks": 16,
+        "give_ticks": 40
+      }
     }
   ],
   "pool": {

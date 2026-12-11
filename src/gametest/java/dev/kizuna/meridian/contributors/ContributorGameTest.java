@@ -4,19 +4,24 @@ import com.google.gson.JsonParser;
 import com.mojang.authlib.GameProfile;
 import dev.kizuna.meridian.story.fabric.StoryCast;
 import dev.kizuna.meridian.story.fabric.StorySkins;
+import dev.kizuna.playeranimation.mobs.MobIdlePoses;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.UUID;
 import net.fabricmc.fabric.api.entity.FakePlayer;
+import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.contents.TranslatableContents;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.Mob;
@@ -27,7 +32,8 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * 贡献者条目交到剧情手里以后：剧情读得到；叫来夜里的篝火，昧妄穿自己的皮、顶自己的名字走来坐下；群演池抽得到；
- * 只放数据的测试条目（本测试模组的 json + png + lang，没有一行 Java）也照样出场；缺皮肤、缺台词的条目被拒。
+ * 见够次数他送一只黑陶小葫芦，一辈子一次；只放数据的测试条目（本测试模组的 json + png + lang，没有一行 Java）也照样出场；
+ * 缺皮肤、缺台词的条目被拒。
  */
 public final class ContributorGameTest {
     static final String MEIWANG = "meridian_contributors:meiwang";
@@ -35,6 +41,11 @@ public final class ContributorGameTest {
     private static final int SECOND = 20;
     /** 测试场地外这么远生火：来客从 9–14 格外走来，离别的测试远一点。 */
     private static final int AWAY = 48;
+    /**
+     * 各块场地沿 z 错开这么多格（场地三十三格见方）。测试在场上沿 x 排成一行、每条原点隔十几格，
+     * 场地要是也沿 x 错，就会压到隔壁那条的场地，清场把人家的火抹掉。
+     */
+    private static final int FIELD_STEP = 64;
 
     @GameTest
     public void storyReadsLibraryEntries(GameTestHelper test) {
@@ -67,6 +78,7 @@ public final class ContributorGameTest {
                         && meiwang.distanceToSqr(Vec3.atBottomCenterOf(scene.fire)) < 2.5 * 2.5,
                         "等昧妄走到火边、打量一眼再坐下，现在离火 "
                                 + Math.sqrt(meiwang.distanceToSqr(Vec3.atBottomCenterOf(scene.fire)))))
+                .thenWaitUntil(() -> test.assertTrue(MobIdlePoses.seated(meiwang), "记了坐下，坐姿没摆出来"))
                 .thenExecute(() -> {
                     var tags = meiwang.entityTags();
                     test.assertTrue(tags.contains("kizuna_players_animation_mobs.idle.meiwang_fireside"),
@@ -85,6 +97,50 @@ public final class ContributorGameTest {
                 .thenExecute(() -> test.assertTrue(StoryCast.visitor(scene.player).isEmpty(), "走了还记着来访"))
                 .thenExecute(scene::release)
                 .thenSucceed();
+    }
+
+    @GameTest(maxTicks = 180 * SECOND)
+    public void meiwangHandsOverHisGourdOnTheFifthMeetingOnly(GameTestHelper test) {
+        // 从头一回起一次次见，用的就是发行数据里的次数、手势和时刻。
+        var scene = new Fireside(test, 3);
+        var gourd = BuiltInRegistries.ITEM.getValue(Identifier.parse("meridian_contributors:meiwang_gourd"));
+        var gift = StoryCast.walkOn(MEIWANG).orElseThrow().at(StoryCast.NIGHT_CAMPFIRE).orElseThrow().gift().orElseThrow();
+        test.assertTrue(gift.from() == 5 && gift.item().equals("meridian_contributors:meiwang_gourd"), "送的不对：" + gift);
+        var sequence = test.startSequence();
+        for (int meeting = 1; meeting <= gift.from() + 1; meeting++) {
+            int number = meeting;
+            sequence.thenExecute(() -> StoryCast.visit(scene.player, scene.fire, MEIWANG).orElseThrow())
+                    .thenWaitUntil(() -> test.assertTrue(StoryCast.seen(scene.player, MEIWANG) == number
+                            && StoryCast.visitor(scene.player).filter(MobIdlePoses::seated).isPresent(), "等他第 " + number + " 次坐下"))
+                    .thenExecute(() -> talk(scene))
+                    .thenExecute(() -> {
+                        test.assertTrue(StoryCast.gifted(scene.player, MEIWANG) == number > gift.from(), "头一句话就送了");
+                        talk(scene);
+                    });
+            if (number == gift.from()) {
+                sequence.thenWaitUntil(() -> test.assertTrue(StoryCast.visitor(scene.player).orElseThrow().getOffhandItem()
+                                .is(gourd), "等他从怀里掏出来"))
+                        .thenExecute(() -> test.assertTrue(MobIdlePoses.gesturing(StoryCast.visitor(scene.player).orElseThrow()),
+                                "葫芦掏出来了，手势没在做"))
+                        .thenWaitUntil(() -> test.assertTrue(StoryCast.gifted(scene.player, MEIWANG), "等他递过来"));
+            } else {
+                // 等得比「上一个手势做完 + 递完」还久，确认他没掏。
+                sequence.thenIdle(6 * SECOND);
+            }
+            sequence.thenExecute(() -> {
+                int carried = scene.player.getInventory().countItem(gourd);
+                test.assertTrue(carried == (number >= gift.from() ? 1 : 0), "第 " + number + " 次见面后玩家有 " + carried + " 只");
+                var mob = StoryCast.visitor(scene.player).orElseThrow();
+                test.assertTrue(mob.getMainHandItem().is(gourd) && mob.getOffhandItem().isEmpty(), "他自己那只不在手上，或怀里那只还举着");
+            });
+        }
+        sequence.thenExecute(scene::release).thenSucceed();
+    }
+
+    /** 玩家对他按一下使用键。 */
+    private static void talk(Fireside scene) {
+        UseEntityCallback.EVENT.invoker().interact(scene.player, scene.player.level(), InteractionHand.MAIN_HAND,
+                StoryCast.visitor(scene.player).orElseThrow(), null);
     }
 
     @GameTest(maxTicks = 40 * SECOND)
@@ -195,7 +251,7 @@ public final class ContributorGameTest {
             level = test.getLevel();
             var server = level.getServer();
             server.getCommands().performPrefixedCommand(server.createCommandSourceStack(), "time set midnight");
-            var origin = test.absolutePos(BlockPos.ZERO).offset(AWAY + index * 40, 0, AWAY);
+            var origin = test.absolutePos(BlockPos.ZERO).offset(AWAY, 0, AWAY + index * FIELD_STEP);
             for (int x = SectionPos.blockToSectionCoord(origin.getX() - 16);
                  x <= SectionPos.blockToSectionCoord(origin.getX() + 16); x++) {
                 for (int z = SectionPos.blockToSectionCoord(origin.getZ() - 16);

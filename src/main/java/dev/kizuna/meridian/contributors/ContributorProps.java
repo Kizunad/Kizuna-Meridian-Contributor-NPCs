@@ -29,7 +29,7 @@ import net.minecraft.world.item.component.ItemLore;
  * <p>同一模组里还要有：物品模型 {@code assets/<命名空间>/items/<名>.json}、16×16 贴图
  * {@code assets/<命名空间>/textures/item/<名>.png}、中英 lang 的名字 {@code item.<命名空间>.<名>} 和一句说明
  * {@code item.<命名空间>.<名>.lore}（显示在物品提示里）。道具只是拿在手上的样子：没有用处，不进创造栏，没有配方，
- * 来客死了也不掉（玩家目前拿不到）。文件内容是一个对象，眼下没有要填的字段，写 {@code {}} 就行。
+ * 来客死了也不掉；条目的 {@code gift} 写了它，处熟了他会送玩家一只。文件内容是一个对象，眼下没有要填的字段，写 {@code {}} 就行。
  */
 final class ContributorProps {
     static final String FOLDER = "contributor_prop";

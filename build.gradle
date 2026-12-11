@@ -54,6 +54,8 @@ dependencies {
     // GameTest、客户端实拍叫来客、看见面次数，要调剧情的公开入口。
     gametestImplementation files(kizunaWorkspace.artifact('story', 'fabric', false))
     clienttestImplementation files(kizunaWorkspace.artifact('story', 'fabric', false))
+    // 实拍时补发他说的那句（HumanoidSpeech），气泡在画面里留够四秒。
+    clienttestImplementation files(kizunaWorkspace.artifact('humanoid-threatening', 'fabric', false))
 }
 
 loom {
@@ -80,6 +82,8 @@ loom {
             runDir providers.gradleProperty('clienttestRunDir').getOrElse('build/clienttest')
             vmArg '-Dfabric.client.gametest'
             vmArg '-Dfabric.client.gametest.modid=meridian_contributors_clienttest'
+            // visit：初见到走开；gift：处熟了送葫芦那一回；不写就两段都拍。
+            vmArg "-Dmeridian.contributors.scene=${providers.gradleProperty('campfireScene').getOrElse('all')}"
             programArgs '--width', '1280', '--height', '720'
         }
     }
